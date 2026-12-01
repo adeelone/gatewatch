@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 from dataclasses import dataclass, field
 from typing import Any
@@ -83,6 +84,9 @@ def to_result(rid: str, t: RuleTally) -> RuleResult:
 
 
 def git_sha() -> str:
+    env = os.environ.get("GIT_SHA")  # set at image build time, where there is no .git
+    if env:
+        return env[:12]
     try:
         out = subprocess.run(  # noqa: S603
             ["git", "rev-parse", "--short", "HEAD"],  # noqa: S607

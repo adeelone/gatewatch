@@ -383,10 +383,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 def _mount_dashboard(app: FastAPI) -> None:
     """Serve the built React page from the same origin when it has been built."""
+    import os
     from pathlib import Path
 
     from fastapi.staticfiles import StaticFiles
 
-    dist = Path(__file__).resolve().parents[3] / "web" / "dist"
+    default = Path(__file__).resolve().parents[3] / "web" / "dist"
+    dist = Path(os.environ.get("WEB_DIST", default))
     if dist.is_dir():
         app.mount("/", StaticFiles(directory=dist, html=True), name="dashboard")
