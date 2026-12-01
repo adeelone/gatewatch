@@ -1,0 +1,9 @@
+id: takeover_export
+version: 1
+attack_id: T1078
+severity: critical
+params:
+  min_history_logins: 3
+  change_within_seconds: 1800
+  export_within_seconds: 3600
+  min_export_bytes: 52428800

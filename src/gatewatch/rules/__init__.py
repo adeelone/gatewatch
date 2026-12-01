@@ -5,4 +5,5 @@ from gatewatch.rules import (
     impossible_travel,  # noqa: F401
     mfa_fatigue,  # noqa: F401
     password_spraying,  # noqa: F401
+    takeover_export,  # noqa: F401
 )
