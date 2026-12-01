@@ -83,7 +83,7 @@ class Engine:
                 return None
             episode = last["episode"]
         else:
-            episode = int(det.first_event_ts)
+            episode = int(det.last_event_ts)  # when the alert was raised, so keys never repeat
         self.store.set(
             key,
             {"ts": det.last_event_ts, "sev": int(det.severity), "episode": episode},

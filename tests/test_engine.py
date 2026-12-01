@@ -57,3 +57,11 @@ def test_repeat_detection_for_same_entity_is_suppressed() -> None:
     eng = Engine([FireAlways()], DictStore(), cooldown_s=600)
     assert len(eng.process(ev(1, 0))) == 1
     assert eng.process(ev(2, 1)) == []
+
+
+def test_refire_after_cooldown_gets_a_new_dedup_key() -> None:
+    """A continuing attack re-alerts after the cooldown; the unique key must not collide."""
+    eng = Engine([FireAlways()], DictStore(), cooldown_s=60)
+    (a,) = eng.process(ev(1, 0))
+    (b,) = eng.process(ev(2, 120))
+    assert a.dedup_key != b.dedup_key
