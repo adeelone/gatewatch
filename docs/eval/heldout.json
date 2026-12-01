@@ -1,0 +1,198 @@
+{
+  "git_sha": "e9c53ac",
+  "results": [
+    {
+      "caught": 60,
+      "crossfire": 0,
+      "episodes": 60,
+      "evasion_recall": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "fp_per_day": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recall_by_variant": {
+        "fast": 1.0,
+        "slow": 1.0,
+        "spread": 1.0
+      },
+      "rule_id": "credential_stuffing",
+      "tp": 332,
+      "ttd_p50_s": 98.94741702079773,
+      "ttd_p95_s": 183.68843507766724
+    },
+    {
+      "caught": 40,
+      "crossfire": 84,
+      "episodes": 60,
+      "evasion_recall": 0.0,
+      "fn": 20,
+      "fp": 69,
+      "fp_per_day": 0.24642857142857144,
+      "precision": 0.5369127516778524,
+      "recall": 0.6666666666666666,
+      "recall_by_variant": {
+        "fast": 1.0,
+        "slow": 0.0
+      },
+      "rule_id": "impossible_travel",
+      "tp": 80,
+      "ttd_p50_s": 0.0,
+      "ttd_p95_s": 0.0
+    },
+    {
+      "caught": 40,
+      "crossfire": 0,
+      "episodes": 60,
+      "evasion_recall": 0.0,
+      "fn": 20,
+      "fp": 22,
+      "fp_per_day": 0.07857142857142857,
+      "precision": 0.7528089887640449,
+      "recall": 0.6666666666666666,
+      "recall_by_variant": {
+        "fast": 1.0,
+        "slow": 0.0
+      },
+      "rule_id": "mfa_fatigue",
+      "tp": 67,
+      "ttd_p50_s": 194.41503286361694,
+      "ttd_p95_s": 208.51366996765137
+    },
+    {
+      "caught": 60,
+      "crossfire": 280,
+      "episodes": 60,
+      "evasion_recall": 1.0,
+      "fn": 0,
+      "fp": 48,
+      "fp_per_day": 0.17142857142857143,
+      "precision": 0.9287833827893175,
+      "recall": 1.0,
+      "recall_by_variant": {
+        "fast": 1.0,
+        "slow": 1.0,
+        "spread": 1.0
+      },
+      "rule_id": "password_spraying",
+      "tp": 626,
+      "ttd_p50_s": 1573.7657418251038,
+      "ttd_p95_s": 2962.1400711536407
+    },
+    {
+      "caught": 60,
+      "crossfire": 0,
+      "episodes": 60,
+      "evasion_recall": 1.0,
+      "fn": 0,
+      "fp": 5,
+      "fp_per_day": 0.017857142857142856,
+      "precision": 0.9230769230769231,
+      "recall": 1.0,
+      "recall_by_variant": {
+        "fast": 1.0,
+        "slow": 1.0
+      },
+      "rule_id": "takeover_export",
+      "tp": 60,
+      "ttd_p50_s": 1613.2213439941406,
+      "ttd_p95_s": 8819.834846019745
+    },
+    {
+      "caught": 80,
+      "crossfire": 0,
+      "episodes": 120,
+      "evasion_recall": 0.5,
+      "fn": 40,
+      "fp": 159,
+      "fp_per_day": 0.5678571428571428,
+      "precision": 0.5508474576271186,
+      "recall": 0.6666666666666666,
+      "recall_by_variant": {
+        "fast": 1.0,
+        "slow": 0.5,
+        "spread": 0.5
+      },
+      "rule_id": "naive_baseline",
+      "tp": 195,
+      "ttd_p50_s": 47.624337911605835,
+      "ttd_p95_s": 254.41274881362915
+    }
+  ],
+  "rule_versions": {
+    "credential_stuffing": {
+      "params": {
+        "escalate_within_seconds": 1800,
+        "group_by_asn": true,
+        "min_accounts": 8,
+        "min_failures": 10,
+        "window_seconds": 300
+      },
+      "version": 2
+    },
+    "impossible_travel": {
+      "params": {
+        "escalate_within_seconds": 1800,
+        "ignore_asns": [
+          4200099001,
+          4200099002,
+          4200099003,
+          4200099004
+        ],
+        "min_distance_km": 1000,
+        "min_speed_kmh": 1200
+      },
+      "version": 2
+    },
+    "mfa_fatigue": {
+      "params": {
+        "escalate_on_approval": true,
+        "min_prompts": 8,
+        "window_seconds": 300
+      },
+      "version": 2
+    },
+    "password_spraying": {
+      "params": {
+        "max_failures_per_account": 3,
+        "min_accounts": 8,
+        "min_failures_per_account": 1,
+        "window_seconds": 3600
+      },
+      "version": 2
+    },
+    "takeover_export": {
+      "params": {
+        "change_within_seconds": 3600,
+        "export_within_seconds": 7200,
+        "min_export_bytes": 104857600,
+        "min_history_logins": 3
+      },
+      "version": 2
+    }
+  },
+  "seed_set": "heldout",
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119
+  ],
+  "sim_version": "4132a454a733"
+}

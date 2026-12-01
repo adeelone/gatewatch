@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from gatewatch.engine import Alert, DictStore, Engine
+from gatewatch.eval.plan_params import PLAN_PARAMS
 from gatewatch.models import Event
 from gatewatch.rules.registry import load_rules
 
@@ -28,22 +29,20 @@ def make(secs: float, **kw: object) -> Event:
 
 # The unit tests pin the plan's starting thresholds so they test rule logic, not tuning.
 MB = 1024 * 1024
-PLAN_PARAMS: dict[str, dict[str, object]] = {
-    "credential_stuffing": {"min_failures": 20, "min_accounts": 15, "group_by_asn": True},
-    "password_spraying": {"min_accounts": 10, "window_seconds": 3600},
-    "impossible_travel": {"ignore_asns": [], "min_distance_km": 500, "min_speed_kmh": 900},
-    "mfa_fatigue": {"min_prompts": 5, "window_seconds": 600},
-    "takeover_export": {
-        "min_export_bytes": 50 * MB,
-        "change_within_seconds": 1800,
-        "export_within_seconds": 3600,
-    },
-}
 
 
 def run(rule_id: str, events: list[Event], **overrides: object) -> list[Alert]:
     params = {**PLAN_PARAMS[rule_id], **overrides}
     engine = Engine(load_rules({rule_id: params}, {rule_id}), DictStore())
+    out: list[Alert] = []
+    for e in sorted(events, key=lambda x: x.ts):
+        out.extend(engine.process(e))
+    return out
+
+
+def run_tuned(rule_id: str, events: list[Event]) -> list[Alert]:
+    """Run a rule with the thresholds actually shipped in its YAML file."""
+    engine = Engine(load_rules(only={rule_id}), DictStore())
     out: list[Alert] = []
     for e in sorted(events, key=lambda x: x.ts):
         out.extend(engine.process(e))
