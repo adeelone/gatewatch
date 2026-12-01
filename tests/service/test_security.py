@@ -268,3 +268,16 @@ def test_logs_are_valid_json_and_never_contain_bodies_or_keys(api: Api) -> None:
         json.loads(line)  # every line is valid JSON, whatever the input was
         assert "SECRET-BODY-MARKER" not in line
         assert api.tokens["ingest"].split(".")[2] not in line
+
+
+def test_full_queue_returns_503_instead_of_growing_without_bound(
+    make_api: Callable[..., Api],
+) -> None:
+    api = make_api(max_queue=3)
+    ev = one_event()
+    first = api.client.post("/v1/events", json=[ev] * 5, headers=api.h("ingest"))
+    assert first.status_code == 202  # accepted: the queue was empty when it arrived
+    second = api.client.post("/v1/events", json=ev, headers=api.h("ingest"))
+    assert second.status_code == 503
+    api.worker().drain()
+    assert api.client.post("/v1/events", json=ev, headers=api.h("ingest")).status_code == 202
