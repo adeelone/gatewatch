@@ -321,6 +321,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tasks.add_task(execute_run, db_of(request), cfg.eval_database_url, run_id, body.seed_set)
         return {"id": run_id, "status": "running"}
 
+    @app.get("/v1/eval/runs/latest")
+    def latest_eval(
+        request: Request, _: Annotated[keystore.Principal, Depends(require("admin"))]
+    ) -> Any:
+        with db_of(request).connect() as c:
+            run = c.execute(
+                text("SELECT id FROM eval_runs WHERE status = 'done' ORDER BY id DESC LIMIT 1")
+            ).scalar()
+        if run is None:
+            raise HTTPException(404, "no finished evaluation run yet")
+        return get_eval(run, request, _)
+
+    @app.post("/v1/demo/replay", status_code=202)
+    def demo_replay(
+        request: Request, _: Annotated[keystore.Principal, Depends(require("admin"))]
+    ) -> Any:
+        """Queue one simulated credential-stuffing burst, stamped with the current time."""
+        from gatewatch.service.demo import stuffing_episode
+
+        events = stuffing_episode()
+        request.app.state.queue.push(events)
+        return {"accepted": len(events)}
+
     @app.get("/v1/eval/runs/{run_id}")
     def get_eval(
         run_id: int, request: Request, _: Annotated[keystore.Principal, Depends(require("admin"))]

@@ -166,3 +166,19 @@ def test_single_event_and_batch_are_accepted(api: Api, n: int) -> None:
     body = ev[0] if n == 1 else ev
     r = api.client.post("/v1/events", json=body, headers=api.h("ingest"))
     assert r.status_code == 202 and r.json() == {"accepted": n}
+
+
+def test_demo_replay_raises_a_fresh_alert_each_time(api: Api) -> None:
+    for _ in range(2):
+        r = api.client.post("/v1/demo/replay", headers=api.h("admin"))
+        assert r.status_code == 202 and r.json()["accepted"] > 20
+        api.worker().drain()
+    items = api.client.get("/v1/alerts?rule=credential_stuffing", headers=api.h("read")).json()
+    assert len({a["entity_key"] for a in items["items"]}) >= 2  # a new attacker each click
+
+
+def test_latest_eval_run(api: Api) -> None:
+    assert api.client.get("/v1/eval/runs/latest", headers=api.h("admin")).status_code == 404
+    api.client.post("/v1/eval/runs", json={"seed_set": "smoke"}, headers=api.h("admin"))
+    d = api.client.get("/v1/eval/runs/latest", headers=api.h("admin")).json()
+    assert d["status"] == "done" and len(d["results"]) >= 5

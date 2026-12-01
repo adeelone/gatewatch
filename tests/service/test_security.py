@@ -24,7 +24,9 @@ ROUTES = [
     ("PATCH", "/v1/alerts/{alert_id}", "triage"),
     ("GET", "/v1/rules", "read"),
     ("POST", "/v1/eval/runs", "admin"),
+    ("GET", "/v1/eval/runs/latest", "admin"),
     ("GET", "/v1/eval/runs/{run_id}", "admin"),
+    ("POST", "/v1/demo/replay", "admin"),
 ]
 JSON = "application/json"
 OPEN_ROUTES = {"/healthz", "/readyz", "/metrics"}
@@ -40,6 +42,8 @@ def one_event() -> dict:  # type: ignore[type-arg]
 def body_for(method: str, path: str) -> dict | list | None:  # type: ignore[type-arg]
     if path == "/v1/events":
         return one_event()
+    if path == "/v1/demo/replay":
+        return None
     if method == "PATCH":
         return {"status": "acked"}
     if method == "POST":
