@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from typing import Any
 
@@ -11,6 +12,7 @@ import redis
 from gatewatch.engine.store import JSON
 from gatewatch.models import Event
 
+log = logging.getLogger("gatewatch.queue")
 QUEUE_KEY = "gw:queue"
 STATE_PREFIX = "gw:st:"
 STAT_INGESTED = "gw:stat:ingested"
@@ -50,8 +52,11 @@ class EventQueue:
         raw: Any = self.r.lpop(QUEUE_KEY, n)
         out: list[tuple[float, Event]] = []
         for item in raw or []:
-            d = json.loads(item)
-            out.append((d["q"], Event.model_validate(d["e"])))
+            try:
+                d = json.loads(item)
+                out.append((float(d["q"]), Event.model_validate(d["e"])))
+            except (ValueError, KeyError, TypeError):  # includes pydantic.ValidationError
+                log.error("dropped an unreadable queue item")  # never wedge the worker on one
         return out
 
     def depth(self) -> int:

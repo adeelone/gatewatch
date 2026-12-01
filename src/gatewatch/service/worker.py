@@ -89,18 +89,38 @@ class Worker:
             total += n
         return total
 
+    _INSERT_EVENT = (
+        "INSERT INTO events (id, ts, user_key, src_ip, asn, country, lat, lon, "
+        "event_type, outcome, reason, device_id, user_agent, mfa_method, bytes_out) "
+        "VALUES (:id,:ts,:user_key,:src_ip,:asn,:country,:lat,:lon,:event_type,"
+        ":outcome,:reason,:device_id,:user_agent,:mfa_method,:bytes_out) "
+        "ON CONFLICT (id) DO NOTHING"
+    )
+
     def _write(self, events: list[Event], alerts: list[Alert]) -> None:
+        self._write_events(events)
+        self._write_alerts(alerts)
+
+    def _write_events(self, events: list[Event]) -> None:
+        """Batch insert; if the database rejects the batch, isolate the bad row, keep the rest."""
+        rows = [_event_row(e) for e in events]
+        try:
+            with self.db.begin() as c:
+                c.execute(text(self._INSERT_EVENT), rows)
+            return
+        except Exception:
+            log.exception("batch insert failed; retrying row by row")
+        for row in rows:
+            try:
+                with self.db.begin() as c:
+                    c.execute(text(self._INSERT_EVENT), row)
+            except Exception:
+                log.error(
+                    "dropped one event the database rejected", extra={"fields": {"id": row["id"]}}
+                )
+
+    def _write_alerts(self, alerts: list[Alert]) -> None:
         with self.db.begin() as c:
-            c.execute(
-                text(
-                    "INSERT INTO events (id, ts, user_key, src_ip, asn, country, lat, lon, "
-                    "event_type, outcome, reason, device_id, user_agent, mfa_method, bytes_out) "
-                    "VALUES (:id,:ts,:user_key,:src_ip,:asn,:country,:lat,:lon,:event_type,"
-                    ":outcome,:reason,:device_id,:user_agent,:mfa_method,:bytes_out) "
-                    "ON CONFLICT (id) DO NOTHING"
-                ),
-                [_event_row(e) for e in events],
-            )
             for a in alerts:
                 aid = c.execute(
                     text(
