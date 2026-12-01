@@ -18,6 +18,7 @@ class Settings:
     max_batch: int = 500
     max_queue: int = 200_000
     retention_days: int = 30
+    eval_database_url: str | None = None  # evaluator role: writes lab ground truth
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -31,5 +32,6 @@ class Settings:
             redis_url=os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
             hmac_key=key.encode(),
             cors_origins=tuple(o for o in os.environ.get("CORS_ORIGINS", "").split(",") if o),
+            eval_database_url=os.environ.get("EVAL_DATABASE_URL"),
             rate_limit_per_minute=int(os.environ.get("RATE_LIMIT_PER_MINUTE", "600")),
         )
