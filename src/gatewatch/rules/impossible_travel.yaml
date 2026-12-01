@@ -1,9 +1,13 @@
 id: impossible_travel
-version: 1
+version: 2
 attack_id: T1078
 severity: medium
 params:
-  min_distance_km: 500
-  min_speed_kmh: 900
+  min_distance_km: 1000
+  min_speed_kmh: 1200
   escalate_within_seconds: 1800
-  ignore_asns: []
+  ignore_asns:
+  - 4200099001
+  - 4200099002
+  - 4200099003
+  - 4200099004
