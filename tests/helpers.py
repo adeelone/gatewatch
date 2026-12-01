@@ -26,8 +26,24 @@ def make(secs: float, **kw: object) -> Event:
     return Event(**base)  # type: ignore[arg-type]
 
 
+# The unit tests pin the plan's starting thresholds so they test rule logic, not tuning.
+MB = 1024 * 1024
+PLAN_PARAMS: dict[str, dict[str, object]] = {
+    "credential_stuffing": {"min_failures": 20, "min_accounts": 15, "group_by_asn": True},
+    "password_spraying": {"min_accounts": 10, "window_seconds": 3600},
+    "impossible_travel": {"ignore_asns": [], "min_distance_km": 500, "min_speed_kmh": 900},
+    "mfa_fatigue": {"min_prompts": 5, "window_seconds": 600},
+    "takeover_export": {
+        "min_export_bytes": 50 * MB,
+        "change_within_seconds": 1800,
+        "export_within_seconds": 3600,
+    },
+}
+
+
 def run(rule_id: str, events: list[Event], **overrides: object) -> list[Alert]:
-    engine = Engine(load_rules({rule_id: overrides} if overrides else None, {rule_id}), DictStore())
+    params = {**PLAN_PARAMS[rule_id], **overrides}
+    engine = Engine(load_rules({rule_id: params}, {rule_id}), DictStore())
     out: list[Alert] = []
     for e in sorted(events, key=lambda x: x.ts):
         out.extend(engine.process(e))

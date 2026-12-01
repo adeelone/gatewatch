@@ -101,6 +101,7 @@ def evaluate(
     overrides: dict[str, dict[str, Any]] | None = None,
     days: int = 14,
     n_users: int = 500,
+    only: set[str] | None = None,
 ) -> EvalReport:
     """Run every seed and aggregate per-rule tallies. Deterministic: no clocks involved."""
     tallies: dict[str, RuleTally] = {}
@@ -108,7 +109,9 @@ def evaluate(
     for seed in seeds:
         sim = cached_sim(seed, days, n_users)
         version = sim.version
-        rules = [*load_rules(overrides), NaiveBaseline()]
+        rules = load_rules(overrides, only)
+        if only is None:
+            rules.append(NaiveBaseline())
         rule_ids = [r.id for r in rules]
         scen = {r: {r} for r in rule_ids}
         scen[BASELINE_ID] = BASELINE_SCENARIOS
