@@ -76,3 +76,71 @@ def rds() -> redis.Redis:
     if not REDIS:
         pytest.skip("TEST_REDIS_URL not set")
     return redis.Redis.from_url(REDIS, decode_responses=True)
+
+
+# ---- API fixture -------------------------------------------------------------------------
+from collections.abc import Callable  # noqa: E402
+
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy.engine import Engine  # noqa: E402
+
+from gatewatch.service import keys as keystore  # noqa: E402
+from gatewatch.service.app import create_app  # noqa: E402
+from gatewatch.service.config import Settings  # noqa: E402
+from gatewatch.service.worker import Worker  # noqa: E402
+
+HMAC_KEY = b"test-hmac-key-0123456789abcdef-xx"
+
+
+@dataclass
+class Api:
+    client: TestClient
+    tokens: dict[str, str]
+    db: Db
+    rds: redis.Redis
+    settings: Settings
+
+    def h(self, scope: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.tokens[scope]}"}
+
+    def worker(self) -> Worker:
+        from gatewatch.service.db import make_engine
+
+        return Worker(make_engine(self.db.app_url), self.rds)
+
+    def admin_engine(self) -> Engine:
+        return create_engine(self.db.admin_url)
+
+
+@pytest.fixture
+def make_api(db: Db, rds: redis.Redis) -> Iterator[Callable[..., Api]]:
+    clients: list[TestClient] = []
+
+    def build(**overrides: object) -> Api:
+        base: dict[str, object] = {
+            "database_url": db.app_url,
+            "admin_database_url": db.admin_url,
+            "redis_url": REDIS,
+            "hmac_key": HMAC_KEY,
+            "cors_origins": ("http://localhost:5173",),
+            "rate_limit_per_minute": 100000,
+            "eval_database_url": db.eval_url,
+        }
+        base.update(overrides)
+        settings = Settings(**base)  # type: ignore[arg-type]
+        client = TestClient(create_app(settings))
+        client.__enter__()
+        clients.append(client)
+        admin = create_engine(db.admin_url)
+        tokens = {s: keystore.create_key(admin, f"t-{s}", s) for s in keystore.SCOPES}
+        admin.dispose()
+        return Api(client, tokens, db, rds, settings)
+
+    yield build
+    for c in clients:
+        c.__exit__(None, None, None)
+
+
+@pytest.fixture
+def api(make_api: Callable[..., Api]) -> Api:
+    return make_api()
