@@ -49,6 +49,7 @@ class RuleResult:
     fp_per_day: float
     ttd_p50_s: float | None
     ttd_p95_s: float | None
+    recall_by_variant: dict[str, float | None] = field(default_factory=dict)
 
 
 @dataclass
@@ -80,6 +81,7 @@ def to_result(rid: str, t: RuleTally) -> RuleResult:
         fp_per_day=t.fp_alerts / t.days if t.days else 0.0,
         ttd_p50_s=percentile(t.ttds, 0.5),
         ttd_p95_s=percentile(t.ttds, 0.95),
+        recall_by_variant={v: _ratio(c, n) for v, (n, c) in sorted(t.by_variant.items())},
     )
 
 

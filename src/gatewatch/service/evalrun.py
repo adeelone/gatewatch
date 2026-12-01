@@ -37,7 +37,7 @@ def execute_run(db: Engine, eval_url: str | None, run_id: int, seed_set: str) ->
         report = evaluate(seeds, seed_set, n_users=n_users)
         with db.begin() as c:
             for r in report.results:
-                d = asdict(r)
+                d = {k: v for k, v in asdict(r).items() if k != "recall_by_variant"}
                 c.execute(
                     text(
                         "INSERT INTO eval_results (run_id, rule_id, episodes, tp, fp, fn, "

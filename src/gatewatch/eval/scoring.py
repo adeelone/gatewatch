@@ -28,6 +28,7 @@ class RuleTally:
     crossfire_alerts: int = 0
     ttds: list[float] = field(default_factory=list)
     days: int = 0
+    by_variant: dict[str, list[int]] = field(default_factory=dict)  # variant -> [episodes, caught]
 
     def merge(self, o: RuleTally) -> None:
         for f in (
@@ -42,6 +43,10 @@ class RuleTally:
         ):
             setattr(self, f, getattr(self, f) + getattr(o, f))
         self.ttds.extend(o.ttds)
+        for v, (n, c) in o.by_variant.items():
+            cur = self.by_variant.setdefault(v, [0, 0])
+            cur[0] += n
+            cur[1] += c
 
 
 def _matches(a: Alert, ep: Episode, ev_ids: frozenset[str]) -> bool:
@@ -68,10 +73,12 @@ def score_seed(
         for ep in own_eps:
             t.episodes += 1
             t.evasion_episodes += ep.is_evasion
+            t.by_variant.setdefault(ep.variant, [0, 0])[0] += 1
             hits = [a for a in mine if _matches(a, ep, ev_sets[ep.episode_id])]
             if hits:
                 t.caught += 1
                 t.evasion_caught += ep.is_evasion
+                t.by_variant[ep.variant][1] += 1
                 t.ttds.append(min(a.last_event_ts for a in hits) - ep.start_ts)
         for a in mine:
             if any(_matches(a, ep, ev_sets[ep.episode_id]) for ep in own_eps):

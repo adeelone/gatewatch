@@ -27,4 +27,13 @@ def to_markdown(r: EvalReport) -> str:
         f"{x.crossfire} |\n"
         for x in r.results
     )
-    return head + cols + rows
+    by_variant = (
+        "\nRecall by variant (fast is what the rule was built for; slow and spread are "
+        "evasions):\n\n| Rule | fast | slow | spread |\n|---|---|---|---|\n"
+        + "".join(
+            f"| {x.rule_id} | {_p(x.recall_by_variant.get('fast'))} | "
+            f"{_p(x.recall_by_variant.get('slow'))} | {_p(x.recall_by_variant.get('spread'))} |\n"
+            for x in r.results
+        )
+    )
+    return head + cols + rows + by_variant
