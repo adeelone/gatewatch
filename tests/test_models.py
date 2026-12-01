@@ -49,3 +49,23 @@ def test_bad_coordinates_rejected() -> None:
 def test_oversize_string_rejected() -> None:
     with pytest.raises(ValidationError):
         Event(user_key="k" * 1000, **BASE)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("bad", ["a\x00b", "line\nbreak", "tab\there", "x\x7f", "lone\ud800"])
+def test_control_characters_and_lone_surrogates_rejected(bad: str) -> None:
+    for field in ("reason", "device_id", "user_agent", "id"):
+        with pytest.raises(ValidationError):
+            Event(user_key="k", **{**BASE, field: bad})  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        IngestEvent(**{**BASE, "username": bad})  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("bad", ["not-an-ip", "999.1.1.1", "1.1.1.1; DROP", ""])
+def test_src_ip_must_be_an_ip(bad: str) -> None:
+    with pytest.raises(ValidationError):
+        Event(user_key="k", **{**BASE, "src_ip": bad})  # type: ignore[arg-type]
+
+
+def test_ordinary_unicode_is_still_fine() -> None:
+    ev = Event(user_key="k", **{**BASE, "reason": "ünïcode ✓ 日本語 😀"})  # type: ignore[arg-type]
+    assert ev.reason == "ünïcode ✓ 日本語 😀"
