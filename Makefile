@@ -1,4 +1,4 @@
-.PHONY: install lint types test eval check
+.PHONY: install lint types test eval tune check
 install:
 	uv venv --python 3.12 .venv && uv pip install -e ".[service,dev]"
 lint:
@@ -8,5 +8,7 @@ types:
 test:
 	pytest
 eval:
-	python -m gatewatch.eval.cli
+	python -m gatewatch.eval.cli heldout
+tune:
+	python -m gatewatch.eval.cli tune
 check: lint types test
