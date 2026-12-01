@@ -1,0 +1,92 @@
+# One command: cp .env.example .env && (fill in the secrets) && docker compose up --build
+# Only the API port is published. Postgres and Redis stay on the internal network.
+x-app: &app
+  build:
+    context: .
+    args:
+      GIT_SHA: ${GIT_SHA:-unknown}
+  image: gatewatch:local
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: gatewatch
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d gatewatch"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["python", "-m", "gatewatch.service.db"]
+    environment:
+      ADMIN_DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/gatewatch
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      RETENTION_DB_PASSWORD: ${RETENTION_DB_PASSWORD:?set RETENTION_DB_PASSWORD in .env}
+      EVAL_DB_PASSWORD: ${EVAL_DB_PASSWORD:?set EVAL_DB_PASSWORD in .env}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    ports: ["8000:8000"]
+    environment: &runtime
+      DATABASE_URL: postgresql+psycopg://gatewatch_app:${APP_DB_PASSWORD}@postgres:5432/gatewatch
+      EVAL_DATABASE_URL: postgresql+psycopg://gatewatch_eval:${EVAL_DB_PASSWORD}@postgres:5432/gatewatch
+      REDIS_URL: redis://redis:6379/0
+      USERNAME_HMAC_KEY: ${USERNAME_HMAC_KEY:?set USERNAME_HMAC_KEY in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "gatewatch.service.worker"]
+    environment: *runtime
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  retention:
+    <<: *app
+    command: ["sh", "-c", "while true; do python -m gatewatch.service.retention; sleep 86400; done"]
+    environment:
+      RETENTION_DATABASE_URL: postgresql+psycopg://gatewatch_retention:${RETENTION_DB_PASSWORD}@postgres:5432/gatewatch
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Create API keys: docker compose run --rm keys --name me --scope admin
+  keys:
+    <<: *app
+    profiles: ["tools"]
+    restart: "no"
+    entrypoint: ["python", "-m", "gatewatch.service.keys"]
+    environment:
+      ADMIN_DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/gatewatch
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
