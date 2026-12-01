@@ -18,7 +18,7 @@ service = [
   "redis>=5",
   "prometheus-client>=0.20",
 ]
-dev = ["pytest>=8", "pytest-cov", "ruff", "mypy", "httpx", "types-pyyaml", "fakeredis[lua]"]
+dev = ["pytest>=8", "pytest-cov", "ruff", "mypy", "httpx", "types-pyyaml"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -28,7 +28,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-gatewatch = ["rules/*.yaml"]
+gatewatch = ["rules/*.yaml", "service/sql/*.sql", "service/sql/hunting/*.sql"]
 
 [tool.ruff]
 line-length = 100
