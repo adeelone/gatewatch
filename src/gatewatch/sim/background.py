@@ -102,6 +102,9 @@ class Builder:
         self._rows.append((t, n, ev))
         return ev.id
 
+    def epoch_of(self, event_id: str) -> float:
+        return self._rows[int(event_id.rsplit("-", 1)[1])][2].epoch
+
     def events(self) -> list[Event]:
         return [e for _, _, e in sorted(self._rows, key=lambda r: (r[0], r[1]))]
 
@@ -169,6 +172,7 @@ def _vpn_ctx(rng: random.Random, u: User, device: str) -> Ctx:
 def _session(b: Builder, rng: random.Random, u: User, t: float, ctx: Ctx) -> None:
     """One login (with its failures, MFA prompts and routine follow-ups)."""
     # failures before the success
+    reason = "bad_password"
     if u.pwmgr and rng.random() < 0.6:
         n_fail = rng.randint(2, 4)  # password manager keeps submitting a stale password
         gap = (3, 10)
@@ -178,11 +182,12 @@ def _session(b: Builder, rng: random.Random, u: User, t: float, ctx: Ctx) -> Non
     elif rng.random() < 0.03:
         n_fail = 1  # typo
         gap = (20, 60)
+        reason = "typo"
     else:
         n_fail = 0
         gap = (0, 0)
     for _ in range(n_fail):
-        b.emit(t, u.key, ctx, EventType.LOGIN_ATTEMPT, Outcome.FAILURE, reason="bad_password")
+        b.emit(t, u.key, ctx, EventType.LOGIN_ATTEMPT, Outcome.FAILURE, reason=reason)
         t += rng.uniform(*gap)
     b.emit(t, u.key, ctx, EventType.LOGIN_ATTEMPT, Outcome.SUCCESS)
 

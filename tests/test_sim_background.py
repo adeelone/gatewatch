@@ -46,6 +46,8 @@ def test_hard_negatives_are_present() -> None:
 
 def test_typo_rate_is_about_three_percent() -> None:
     ev = simulate(5, days=14, n_users=500).events
-    logins = [e for e in ev if e.event_type is EventType.LOGIN_ATTEMPT]
-    rate = sum(e.outcome is Outcome.FAILURE for e in logins) / len(logins)
-    assert 0.02 < rate < 0.12
+    sessions = [
+        e for e in ev if e.event_type is EventType.LOGIN_ATTEMPT and e.outcome is Outcome.SUCCESS
+    ]
+    typos = [e for e in ev if e.reason == "typo"]
+    assert 0.02 < len(typos) / len(sessions) < 0.04

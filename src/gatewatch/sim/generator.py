@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gatewatch.models import Event
+from gatewatch.sim.attacks import inject_attacks
 from gatewatch.sim.background import Builder, assign_life_events, generate_background, make_users
 from gatewatch.sim.labels import GroundTruth
 
@@ -37,4 +38,5 @@ def simulate(seed: int, days: int = 14, n_users: int = 500) -> SimResult:
     assign_life_events(bg, users, days)
     generate_background(b, bg, users, days)
     truth = GroundTruth()
+    inject_attacks(b, random.Random(f"{seed}:attacks"), users, days, truth)
     return SimResult(seed, days, b.events(), truth, sim_version())
