@@ -5,7 +5,7 @@ description = "Detection pipeline for login attacks, graded on labeled simulated
 requires-python = ">=3.12"
 dependencies = [
   "pydantic>=2.7,<3",
-  "pyyaml>=6,<7",
+  "pyyaml>=6.0.4,<7",
 ]
 
 [project.optional-dependencies]
